@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>School Election Results 2026</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { 
+            font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(to right, #1e3c72, #2a5298); 
+            color:white; margin:0; padding:20px; display:flex; justify-content:center; 
+        }
+        .container { 
+            max-width:900px; width:100%; background: rgba(0,0,0,0.7); padding:30px; 
+            border-radius:20px; box-shadow:0 15px 40px rgba(0,0,0,0.25);
+        }
+        h1 { text-align:center; margin-bottom:30px; font-size:36px; }
+        .position { font-size:22px; margin-top:25px; font-weight:bold; color:#f8f9f9; }
+        .bar-container { background: rgba(255,255,255,0.2); border-radius:8px; margin:8px 0; padding:3px; }
+        .bar { background: gold; height:35px; border-radius:8px; color:black; text-align:right; 
+               padding-right:10px; line-height:35px; font-weight:bold; transition: width 0.5s; }
+        button { padding:12px 25px; margin:20px 0; font-size:16px; background:red; border:none; 
+                 border-radius:10px; cursor:pointer; color:white; }
+        button:hover { background:darkred; }
+        .footer { margin-top:20px; font-size:14px; text-align:center; color:#f0f0f0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🏆 School Election Results 2026</h1>
+    <div id="results"></div>
+    <button onclick="resetElection()">⚠️ Reset Election (Admin Only)</button>
+    <div class="footer">Election Commission | Your School Name</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+import { getFirestore, collection, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAEyLk4sBEAIuXAjNluNZj3_uPc75sgBic",
+  authDomain: "school-voting-system-5dbe0.firebaseapp.com",
+  projectId: "school-voting-system-5dbe0",
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// Leadership positions
+const positions = [
+  "president","vice","general_secretary","social_sports_secretary","academic_secretary",
+  "discipline_secretary","maintenance_secretary","storekeeper","time_keeper","project_leader"
+];
+
+const resultsDiv = document.getElementById("results");
+
+// Function to display results
+async function displayResults() {
+    resultsDiv.innerHTML = "";
+    const snapshot = await getDocs(collection(db, "votes"));
+    let votesData = {};
+
+    snapshot.forEach(doc => {
+        const data = doc.data();
+        if(!votesData[data.position]) votesData[data.position] = {};
+        votesData[data.position][data.candidate] = (votesData[data.position][data.candidate] || 0) + 1;
+    });
+
+    positions.forEach(pos => {
+        resultsDiv.innerHTML += `<div class="position">${pos.replace(/_/g,' ').toUpperCase()}</div>`;
+        if(votesData[pos]){
+            let maxVotes = 0;
+            let winner = "";
+            for(const candidate in votesData[pos]){
+                const count = votesData[pos][candidate];
+                const width = Math.min(count*10, 100);
+                resultsDiv.innerHTML += `<div class="bar-container"><div class="bar" style="width:${width}%">${candidate} (${count})</div></div>`;
+                if(count > maxVotes){ maxVotes = count; winner = candidate; }
+            }
+            resultsDiv.innerHTML += `<strong>Winner: ${winner} (${maxVotes} votes)</strong><br>`;
+        } else {
+            resultsDiv.innerHTML += "No votes yet.<br>";
+        }
+    });
+}
+
+// Reset election (admin only)
+async function resetElection() {
+    if(confirm("⚠ Are you sure you want to reset all votes?")){
+        const snapshot = await getDocs(collection(db,"votes"));
+        for(const d of snapshot.docs){
+            await deleteDoc(doc(db,"votes",d.id));
+        }
+        displayResults();
+        alert("✅ Election has been reset!");
+    }
+}
+
+// Initial display
+displayResults();
+</script>
+</body>
+</html>
